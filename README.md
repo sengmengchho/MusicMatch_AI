@@ -44,12 +44,12 @@ An academic Data Science project that recommends songs from historical listening
 | Course | Advanced Programming for Data Science |
 | Project | Intelligent Music Recommendation System Using Hybrid Filtering |
 | Application | MusicMatch AI |
-| Group | Team 6 (as stated on the proposal cover) |
+| Group | Team 5 (as stated on the proposal cover) |
 | Lecturer | VANN Visal |
 | Proposal submission | 26 November 2026 |
 | Primary dataset | Last.fm 1K |
 
-**Team members:** Heam Visal, Chho SengMeng, Kong Sattha, Choub Botumraksa, Chea Sophaktra.
+**Team members:** Heam Visal, Chho Sengmeng, Kong Sattha, Choub Botumraksa, Chea Sophaktra.
 
 > Source: `ProposalTeam5.pdf`, supplied project proposal, pp. 1–3. The filename says Team 5 while the cover says Team 6; confirm the group number before submission. The detailed implementation decisions below extend the proposal and should be reviewed by the team.
 
