@@ -11,7 +11,7 @@
 
 An academic Data Science project that recommends songs from historical listening behavior and music metadata. MusicMatch AI combines popularity-based recommendation, item-based collaborative filtering, Alternating Least Squares (ALS), content-based filtering, and adaptive hybrid ranking. Users can discover music without an existing listening history or mandatory account.
 
-**Project status:** Phase 1 — requirements and architecture proposed. Dataset acquisition, experiments, implementation and deployment have not yet been completed. This README is the implementation blueprint, not a claim that the application already runs.
+**Project status:** Phase 1 blueprint exists; Phase 2 has started. Last.fm 1K is already present locally under `data/raw/lastfm-dataset-1K/`; an earlier audit reported 19,150,868 event lines, while checksum and full data-quality verification remain pending. Python environment setup, model development and application implementation have not started. This README remains the implementation blueprint, not a claim that the application already runs.
 
 ## Table of contents
 
@@ -772,7 +772,9 @@ Dates above are illustrative, not an official academic schedule. The phase gates
 | 10. Application | Implement DB migrations, FastAPI routes and React UI; integrate shared models | Functional search, recommendation, model comparison and optional feedback |
 | 11. Deployment | Docker Compose, health checks, artifact mounting, tests, report and demo | Reproducible startup; end-to-end smoke test; final deliverables |
 
-### 11.1 Phase 1 checklist — current phase
+### 11.1 Phase 1 checklist — blueprint drafted
+
+The blueprint in this README is complete; team sign-off on the items below is still pending.
 
 - [ ] Confirm group number and submission requirements with the lecturer.
 - [ ] Agree on song-level primary recommendation with artist support.
@@ -782,7 +784,9 @@ Dates above are illustrative, not an official academic schedule. The phase gates
 - [ ] Confirm repository structure, configuration conventions and team assignments.
 - [ ] Create the shared GitHub repository and review this README.
 
-### 11.2 Phase 2 checklist — next phase
+### 11.2 Phase 2 checklist — in progress
+
+Step 2.1 created the repository foundation and protections. The Last.fm 1K dataset is already extracted locally, but no checksum, full data-quality audit or Python environment setup has been completed yet.
 
 - [ ] Create Python environment and record installed versions.
 - [ ] Download and extract the original Last.fm 1K archive.
@@ -1064,4 +1068,4 @@ Keep code licensing separate from dataset licensing. Confirm terms before publis
 
 ---
 
-**Next action:** Review Phase 1 with the team, then begin Phase 2 by downloading Last.fm 1K and completing the dataset audit notebook. Build a reliable baseline before investing in frontend polish.
+**Next action:** Complete Step 2.2 (Python environment setup), then start the dataset audit notebook using the Last.fm 1K data already present locally. Checksums, timestamp range and missing-value rates must be measured before any model work. Build a reliable baseline before investing in frontend polish.
