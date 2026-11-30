@@ -1,0 +1,70 @@
+# Python virtual environments (existing .venv/ is preserved, never committed)
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Python caches and build outputs
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Raw, interim, processed and metadata datasets (documentation stays trackable)
+data/raw/*
+data/interim/*
+data/metadata/*
+data/processed/*
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/metadata/.gitkeep
+!data/processed/.gitkeep
+
+# Generated model artifacts, matrices, mappings and metrics
+artifacts/models/*
+artifacts/matrices/*
+artifacts/mappings/*
+artifacts/metrics/*
+artifacts/manifest.json
+!artifacts/models/.gitkeep
+!artifacts/matrices/.gitkeep
+!artifacts/mappings/.gitkeep
+!artifacts/metrics/.gitkeep
+
+# Node.js and frontend build output
+node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Test output
+.pytest_cache/
+.coverage
+coverage/
+
+# IDE-generated files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Operating-system temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+~$*
