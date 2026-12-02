@@ -1,0 +1,34 @@
+version: "1.0"
+schema_version: "1.0"
+policy_version: "phase2-approved-v1"
+seed: 42
+paths:
+  raw_dir: data/raw/lastfm-dataset-1K
+  fixture: tests/fixtures/preprocessing/events.tsv
+  report: artifacts/metrics/preprocessing_foundation.json
+raw_sha256:
+  README.txt: e8c2df7a15463249b9712c76fe88f012f62b88de01a9570b8f5bef1fd22b0b73
+  userid-profile.tsv: b1a739ee14c1974d54a9073a1a37955bcfc9be31f29063ad8303de5c40d58fa3
+  userid-timestamp-artid-artname-traid-traname.tsv: 529b8f83aadabdead189de06d816e213557221b92cb43c46f25840e07ef3399a
+schemas: [raw, cleaned, quarantined, identity_resolved, processed]
+raw_columns: [user_id, timestamp, artist_mbid, artist_name, track_mbid, track_name]
+policy:
+  exact_duplicates: retain_first_byte_verified_copy
+  repeated_listens: retain
+  text: preserve_original_and_flag
+  isolated_2010_2013: quarantine_primary
+  identity_namespaces: [recording_mbid, artist_track_tuple]
+  fallback_normalization: NFC_trim_preserve_case
+  conflicting_ids: keep_distinct
+  split: global_utc_equal_times_together
+  proportions: [0.8, 0.1, 0.1]
+  minimum_training_support: {user: 1, item: 1}
+  metadata: [artist_name, track_name, optional_cached_genres, optional_cached_tags]
+resources:
+  workers: 1
+  chunk_rows: 100000
+  chunk_bytes: 16777216
+  benchmark_rows: 200000
+  max_record_bytes: 65536
+  target_rss_mib: 4096
+  planned_free_disk_gib: 20
