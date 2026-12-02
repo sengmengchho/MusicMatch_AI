@@ -3,7 +3,7 @@
 > Intelligent Music Recommendation System Using Hybrid Filtering
 
 ![Status](https://img.shields.io/badge/status-planning-blue)
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
+![Python](https://img.shields.io/badge/Python-3.14.4-3776AB)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688)
 ![React](https://img.shields.io/badge/React-Frontend-61DAFB)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1)
@@ -11,7 +11,7 @@
 
 An academic Data Science project that recommends songs from historical listening behavior and music metadata. MusicMatch AI combines popularity-based recommendation, item-based collaborative filtering, Alternating Least Squares (ALS), content-based filtering, and adaptive hybrid ranking. Users can discover music without an existing listening history or mandatory account.
 
-**Project status:** Phase 1 blueprint exists; Phase 2 has started. Last.fm 1K is already present locally under `data/raw/lastfm-dataset-1K/`; an earlier audit reported 19,150,868 event lines, while checksum and full data-quality verification remain pending. Python environment setup, model development and application implementation have not started. This README remains the implementation blueprint, not a claim that the application already runs.
+**Project status.** Steps 3.1–3.3 are owner-approved. [Step 3.4 chronological splitting](docs/chronological_splitting_report.md) is **completed and validated, awaiting owner approval**: all 19,150,865 identity-resolved events are partitioned into a global UTC chronology at 2008-10-16T19:54:43Z and 2009-02-02T16:02:03Z, with 80.000000% / 10.000003% / 9.999997% achieved shares and 0 events lost. Training-only eligibility defines 920 users and 1,267,416 items; cold-start cohorts are classified without dropping interactions. Step 3.5 — User–Item Mappings and Sparse Matrices — is **not authorized**.
 
 ## Table of contents
 
@@ -50,8 +50,6 @@ An academic Data Science project that recommends songs from historical listening
 | Primary dataset | Last.fm 1K |
 
 **Team members:** Heam Visal, Chho Sengmeng, Kong Sattha, Choub Botumraksa, Chea Sophaktra.
-
-> Source: `ProposalTeam5.pdf`, supplied project proposal, pp. 1–3. The filename says Team 5 while the cover says Team 6; confirm the group number before submission. The detailed implementation decisions below extend the proposal and should be reviewed by the team.
 
 ### 1.1 Problem statement
 
@@ -233,7 +231,7 @@ This is a single lookup template, not the batch collector. Implement global thro
 | File under `data/processed/` unless noted | Contents |
 | --- | --- |
 | `events/` | Valid cleaned listening events, partitioned Parquet |
-| `train_events/`, `val_events/`, `test_events/` | Chronological split partitions |
+| `splits/` | Chronological train/validation/test Parquet generations; resolve current files via the splitting manifest |
 | `tracks.parquet` | Canonical track ID, display name, artist and MBID |
 | `artists.parquet` | Canonical artist IDs and names |
 | `train_interactions.parquet` | User ID, track ID, play count from training only |
@@ -424,10 +422,10 @@ Keep common candidate eligibility, seen-item filtering and tie-breaking centrali
 
 ### 7.1 Protocol
 
-- Use global chronological cutoffs (initial target: approximately 80% train, 10% validation, 10% test). Persist exact timestamps in the experiment manifest.
+- Use the approved global UTC cutoffs (80% training, 10% validation, 10% test), keeping equal timestamps together. Step 3.4 records the exact boundaries and achieved shares in `artifacts/metrics/chronological_splitting.json`.
 - Define song discovery as predicting **new-to-user tracks** in held-out periods. Exclude prior known tracks from candidates and relevance sets consistently.
 - Main warm-start comparison: common training catalog and eligible users. Report catalog reachability, excluded users and out-of-catalog test items separately.
-- For validation, derive user context only from training events. For final testing, either keep that fixed context or use a documented train+validation refit, with all hyperparameters frozen before testing.
+- For validation, derive user context only from training events. For final testing, freeze the training model and scoring context. Update seen-item exclusions through the validation period and use the Step 2.7 evaluation policy.
 - Evaluate new-user simulations by withholding users from model training, revealing one or several seed songs, and testing on later unseen songs. Keep completely empty-input popularity evaluation separate.
 - Evaluate genre-only inputs separately if metadata supports a defensible test scenario.
 - Use full eligible-catalog ranking where feasible; otherwise document fixed, reproducible candidate sampling. Do not compare models with different candidate sets.
@@ -498,7 +496,8 @@ musicmatch-ai/
 ├── .gitignore
 ├── .env.example
 ├── pyproject.toml                 # Shared Python package configuration
-├── requirements-dev.txt           # Local training/development dependencies
+├── requirements-dev.txt           # Windows lock preserved for traceability
+├── requirements-linux.txt         # Validated WSL/Linux lock file
 ├── compose.yaml                   # Frontend, API, PostgreSQL
 ├── configs/
 │   └── training.yaml              # Seeds, cutoffs, thresholds, hyperparameters
@@ -597,7 +596,7 @@ musicmatch-ai/
 ### 10.1 Prerequisites
 
 - Git and GitHub account
-- Python 3.11 (recommended starting environment)
+- Python 3.14.4 in WSL Ubuntu 26.04 LTS (validated; `pyproject.toml` requires `>=3.14,<3.15`)
 - Node.js supported by the selected Vite release
 - PostgreSQL locally or through Docker
 - Docker Engine/Desktop and Docker Compose
@@ -619,32 +618,150 @@ mkdir -p backend/app tests/{fixtures,unit,integration}
 
 Place this README at the repository root. Create the shared package configuration and module files during implementation. Do not re-run `git init` or recreate the frontend if cloning an existing repository.
 
-### 10.3 Create a Python environment
+### 10.3 Approved Python environment (Step 2.2)
+
+The recommended and fully validated interpreter is `/usr/bin/python3` (Python
+3.14.4) in WSL 2 Ubuntu 26.04 LTS with the dedicated environment
+`/home/meng/.venvs/musicmatch-ai-linux`. Direct dependency versions are defined
+in `pyproject.toml`; the validated platform-specific lock file is
+`requirements-linux.txt`. From the WSL repository path, verify with:
 
 ```bash
-# Windows Git Bash
-python -m venv .venv
-source .venv/Scripts/activate
-
-# Linux / macOS (use instead of the Windows activation)
-# python3 -m venv .venv
-# source .venv/bin/activate
-
-python -m pip install --upgrade pip
-python -m pip install pandas numpy scipy scikit-learn implicit pyarrow \
-  jupyterlab matplotlib seaborn requests pyyaml pytest \
-  fastapi "uvicorn[standard]" sqlalchemy alembic "psycopg[binary]" httpx
-python -m pip freeze > requirements-dev.txt
-python -m jupyterlab
+cd /mnt/d/I5/Advanced_Programming_for_Data_Science/musicmatch-ai
+source /home/meng/.venvs/musicmatch-ai-linux/bin/activate
+python -m pip check
+python scripts/check_environment.py
+python -m pytest tests/unit/test_environment.py -v
+python -m ruff check scripts tests/unit/test_environment.py
+python -m jupyter kernelspec list
 ```
 
-Check imports before continuing:
+Recreate the same dependency set in a new Linux environment with:
 
 ```bash
-python -c "import pandas, scipy, sklearn, implicit; print('ML environment ready')"
+python -m pip install --only-binary=:all: -r requirements-linux.txt
 ```
 
-Once `pyproject.toml` is implemented, run `python -m pip install -e .`. On Windows, if no compatible `implicit` wheel is available for the selected Python version, use WSL or a Linux container rather than spending time compiling dependencies unnecessarily. Record the tested environment.
+The older Windows `.venv/` is preserved but is not usable because Application
+Control blocks required native extensions. Do not install
+`requirements-dev.txt` on Linux; it contains Windows-only transitive entries.
+Do not use the blocked Windows environment for development; see
+`docs/environment_setup.md` for full setup evidence and troubleshooting.
+
+### 10.3.2 Verify the original dataset (Step 2.3)
+
+The original Last.fm 1K files are verified with a streaming, read-only verifier:
+
+```bash
+cd /mnt/d/I5/Advanced_Programming_for_Data_Science/musicmatch-ai
+source /home/meng/.venvs/musicmatch-ai-linux/bin/activate
+python -m ml.data_collection.verify_dataset \
+  --data-dir data/raw/lastfm-dataset-1K \
+  --output artifacts/metrics/dataset_verification.json
+```
+
+The generated report records file sizes, local MD5/SHA-256 fingerprints,
+publisher MD5 comparisons, the independent event count, structural counts and
+bounded sample findings. Detailed measured evidence is in
+`docs/dataset_inventory.md`. The report is ignored by Git. Raw files were not
+modified, cleaned, split or converted. Do not mark the dataset ready for model
+training; Step 2.5 audited quality but did not clean or prepare the data.
+
+### 10.3.3 Explore the dataset (Step 2.4)
+
+The exploration notebook reads a reproducible 100,000-event random sample in one
+streaming pass and produces the exploratory report and figures:
+
+```bash
+cd /mnt/d/I5/Advanced_Programming_for_Data_Science/musicmatch-ai
+source /home/meng/.venvs/musicmatch-ai-linux/bin/activate
+python -m jupyter nbconvert --to notebook --execute --inplace \
+  --ExecutePreprocessor.kernel_name=musicmatch-ai-linux \
+  --ExecutePreprocessor.timeout=900 \
+  notebooks/01_dataset_exploration.ipynb
+```
+
+The notebook has 18 sections covering provenance, sampling, schema, implicit
+feedback, descriptive statistics, user/artist/item popularity, long-tail
+behaviour, temporal patterns, missing values, the user–item matrix, density and
+sparsity, algorithm connections, leakage awareness and findings. It uses the
+`musicmatch-ai-linux` kernel and writes `artifacts/metrics/dataset_exploration.json`
+plus figures under `artifacts/figures/exploration/`; both locations are ignored by
+Git. Sample-level results are summarized in `docs/dataset_exploration_summary.md`.
+
+A standalone sampler is also available for reproducibility checks:
+
+```bash
+python -m ml.data_collection.explore_dataset \
+  --output artifacts/metrics/dataset_exploration_reproducibility.json
+```
+
+The sample is never persisted as a dataset. No cleaning, deduplication, encoding
+repair, imputation, permanent ID resolution, filtering, split, Parquet export,
+metadata collection or model training is performed in Step 2.4.
+
+### 10.3.4 Audit the full dataset (Step 2.5)
+
+Step 2.5 audits **all 19,150,868 events** in one memory-bounded streaming pass.
+Run the CLI to regenerate the machine-readable report:
+
+```bash
+cd /mnt/d/I5/Advanced_Programming_for_Data_Science/musicmatch-ai
+source /home/meng/.venvs/musicmatch-ai-linux/bin/activate
+python -m ml.data_collection.audit_dataset \
+  --output artifacts/metrics/dataset_quality_audit.json
+```
+
+Then execute the presentation notebook from a fresh kernel:
+
+```bash
+python -m jupyter nbconvert --to notebook --execute --inplace \
+  --ExecutePreprocessor.kernel_name=musicmatch-ai-linux \
+  --ExecutePreprocessor.timeout=900 \
+  notebooks/02_dataset_quality_audit.ipynb
+```
+
+The CLI audits record accounting, missing values (empty/whitespace/invalid),
+MBID format, timestamp validity and distribution, encoding anomalies, exact versus
+hash-based count classification, byte-confirmed duplicate candidates, identity
+consistency, catalog cardinality and matrix density/sparsity. It writes `artifacts/metrics/dataset_quality_audit.json`; the
+notebook writes 12 figures to `artifacts/figures/quality_audit/`. Both locations
+are Git-ignored. The notebook recomputes derived quantities from the JSON and
+asserts agreement. The helper accepts `--project-root`, `--data-dir`,
+`--expected-total-records` and `--no-total-check`. Unit tests are synthetic only
+(`python -m pytest tests/unit/test_dataset_audit.py -q`) and never open the real
+dataset.
+
+Full measured findings and limitations are documented in
+`docs/dataset_quality_report.md`. The audit is read-only: it does **not** clean,
+dedupe, repair, impute, filter, split or re-export the raw data, and it does not
+train a model.
+
+Step 2.6 used a separate read-only collector. With a real local
+`MUSICBRAINZ_USER_AGENT`, reproduce the report and notebook with:
+
+```bash
+source /home/meng/.venvs/musicmatch-ai-linux/bin/activate
+python -m ml.data_collection.metadata_pilot \
+  --project-root /mnt/d/I5/Advanced_Programming_for_Data_Science/musicmatch-ai \
+  --output artifacts/metrics/metadata_pilot.json
+python -m jupyter nbconvert --to notebook --execute --inplace \
+  --ExecutePreprocessor.kernel_name=musicmatch-ai-linux \
+  --ExecutePreprocessor.timeout=900 \
+  notebooks/03_musicbrainz_metadata_pilot.ipynb
+```
+
+The first run makes throttled network requests; later runs reuse the ignored
+cache. Final verification (2 December 2026) regenerated the report from cached
+metadata with no pilot expansion: it passed 16/16 checks, reused 329 cached
+responses and made one network request for the intentionally uncached 404 case.
+Coverage is reported per popularity stratum with design-based population
+weighting (lookup success 99.91%, genres 46.12% and tags 49.09% of the MBID pool).
+Blank-MBID matches are described as **high-confidence candidates**, not verified
+identities, and every `assigned_track_mbid` remains null. The legacy live run
+recorded 426 attempts and at least 467 wire requests; the corrected client now
+throttles every actual HTTP request, including each redirect hop. Full evidence is
+in `docs/musicbrainz_metadata_report.md`.
 
 ### 10.4 Initialize the frontend (when starting web development)
 
@@ -784,19 +901,20 @@ The blueprint in this README is complete; team sign-off on the items below is st
 - [ ] Confirm repository structure, configuration conventions and team assignments.
 - [ ] Create the shared GitHub repository and review this README.
 
-### 11.2 Phase 2 checklist — in progress
+### 11.2 Phase 2 checklist — approved
 
-Step 2.1 created the repository foundation and protections. The Last.fm 1K dataset is already extracted locally, but no checksum, full data-quality audit or Python environment setup has been completed yet.
+Steps 2.1–2.6 are complete and the owner approved the corrected metadata pilot. Step 2.7 documents the [preprocessing and evaluation policy](docs/preprocessing_policy.md) and [metadata strategy](docs/metadata_strategy.md).
 
-- [ ] Create Python environment and record installed versions.
-- [ ] Download and extract the original Last.fm 1K archive.
-- [ ] Verify checksums where provided; inventory original files.
-- [ ] Read a small sample; confirm the six-column format.
-- [ ] Audit missing IDs, malformed lines, duplicate event candidates and timestamp range.
-- [ ] Measure data volume and resource usage; choose chunk sizes.
-- [ ] Run a limited MusicBrainz metadata collection experiment.
-- [ ] Record successful matches, ambiguous matches and genre/tag coverage.
-- [ ] Decide on fallback policy before full preprocessing.
+- [x] Create Python environment and record installed versions.
+- [x] Download and extract the original Last.fm 1K archive.
+- [x] Verify checksums where provided; inventory original files.
+- [x] Read a bounded sample; confirm the six-column format.
+- [x] Run a reproducible bounded exploration notebook and record sample-level findings.
+- [x] Audit missing IDs, malformed lines, duplicate event candidates and timestamp range.
+- [x] Measure full data volume and resource usage; choose chunk sizes.
+- [x] Run a limited MusicBrainz metadata collection experiment with a real local User-Agent contact.
+- [x] Record successful matches, ambiguous matches and genre/tag coverage.
+- [x] Document baseline name features, provisional song keys and selective cached enrichment under the approved Phase 2 policies.
 
 ### 11.3 Phase 3–11 checkpoints
 
@@ -1068,4 +1186,4 @@ Keep code licensing separate from dataset licensing. Confirm terms before publis
 
 ---
 
-**Next action:** Complete Step 2.2 (Python environment setup), then start the dataset audit notebook using the Last.fm 1K data already present locally. Checksums, timestamp range and missing-value rates must be measured before any model work. Build a reliable baseline before investing in frontend polish.
+**Next action.** Review the [Step 3.4 chronological splitting evidence](docs/chronological_splitting_report.md). Step 3.4 awaits owner approval; Step 3.5 — User–Item Mappings and Sparse Matrices — will not begin until separately authorized.

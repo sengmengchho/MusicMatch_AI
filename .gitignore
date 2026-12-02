@@ -40,11 +40,13 @@ artifacts/models/*
 artifacts/matrices/*
 artifacts/mappings/*
 artifacts/metrics/*
+artifacts/figures/*
 artifacts/manifest.json
 !artifacts/models/.gitkeep
 !artifacts/matrices/.gitkeep
 !artifacts/mappings/.gitkeep
 !artifacts/metrics/.gitkeep
+!artifacts/figures/.gitkeep
 
 # Node.js and frontend build output
 node_modules/
